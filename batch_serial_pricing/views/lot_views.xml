@@ -12,6 +12,7 @@
             </xpath>
         </field>
     </record>
+
     <record id="view_lot_tree_batch" model="ir.ui.view">
         <field name="name">stock.lot.tree.batch</field>
         <field name="model">stock.lot</field>
@@ -25,20 +26,15 @@
             </xpath>
         </field>
     </record>
+
     <record id="view_lot_search_batch" model="ir.ui.view">
         <field name="name">stock.lot.search.batch</field>
         <field name="model">stock.lot</field>
         <field name="inherit_id" ref="stock.search_product_lot_filter"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='product_id']" position="after">
+            <xpath expr="//search" position="inside">
                 <field name="article_id"/>
                 <field name="batch_id"/>
-            </xpath>
-            <xpath expr="//search" position="inside">
-                <group string="Group By">
-                    <filter name="grp_article" string="Article" context="{'group_by': 'article_id'}"/>
-                    <filter name="grp_batch" string="Batch" context="{'group_by': 'batch_id'}"/>
-                </group>
             </xpath>
         </field>
     </record>
