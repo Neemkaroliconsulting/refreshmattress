@@ -1,43 +1,101 @@
 <odoo>
-    <record id="view_lot_form_batch" model="ir.ui.view">
-        <field name="name">stock.lot.form.batch</field>
-        <field name="model">stock.lot</field>
-        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+    <record id="view_stock_batch_tree" model="ir.ui.view">
+        <field name="name">stock.batch.tree</field>
+        <field name="model">stock.batch</field>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='product_id']" position="after">
+            <list>
                 <field name="article_id"/>
-                <field name="batch_id"/>
+                <field name="product_id"/>
+                <field name="name"/>
+                <field name="year"/>
                 <field name="cost_price"/>
                 <field name="selling_price"/>
-            </xpath>
+                <field name="purchased_qty" sum="Total"/>
+                <field name="sold_qty" sum="Total"/>
+                <field name="available_qty" sum="Total"/>
+                <field name="stock_cost_value" sum="Total"/>
+                <field name="stock_sale_value" sum="Total"/>
+            </list>
         </field>
     </record>
-    <record id="view_lot_tree_batch" model="ir.ui.view">
-        <field name="name">stock.lot.tree.batch</field>
-        <field name="model">stock.lot</field>
-        <field name="inherit_id" ref="stock.view_production_lot_tree"/>
+
+    <record id="view_stock_batch_form" model="ir.ui.view">
+        <field name="name">stock.batch.form</field>
+        <field name="model">stock.batch</field>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='name']" position="after">
-                <field name="article_id" optional="show"/>
-                <field name="batch_id" optional="show"/>
-                <field name="cost_price" optional="show"/>
-                <field name="selling_price" optional="show"/>
-            </xpath>
+            <form>
+                <header>
+                    <button name="action_view_serials" type="object" string="View Serials" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="product_id"/>
+                            <field name="article_id"/>
+                            <field name="year"/>
+                            <field name="purchase_date"/>
+                        </group>
+                        <group>
+                            <field name="cost_price"/>
+                            <field name="selling_price"/>
+                            <field name="purchased_qty"/>
+                            <field name="sold_qty"/>
+                            <field name="available_qty"/>
+                            <field name="stock_cost_value"/>
+                            <field name="stock_sale_value"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Serial Numbers">
+                            <field name="lot_ids" context="{'default_product_id': product_id}">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="product_id" column_invisible="1"/>
+                                    <field name="product_qty" string="On Hand"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
         </field>
     </record>
-    <record id="view_lot_search_batch" model="ir.ui.view">
-        <field name="name">stock.lot.search.batch</field>
-        <field name="model">stock.lot</field>
-        <field name="inherit_id" ref="stock.search_product_lot_filter"/>
+
+    <record id="view_stock_batch_search" model="ir.ui.view">
+        <field name="name">stock.batch.search</field>
+        <field name="model">stock.batch</field>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='product_id']" position="after">
+            <search>
                 <field name="article_id"/>
-                <field name="batch_id"/>
-            </xpath>
-            <xpath expr="//search" position="inside">
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="lot_ids" string="Serial No."/>
                 <filter name="grp_article" string="Article" context="{'group_by': 'article_id'}"/>
-                <filter name="grp_batch" string="Batch" context="{'group_by': 'batch_id'}"/>
-            </xpath>
+                <filter name="grp_product" string="Product" context="{'group_by': 'product_id'}"/>
+                <filter name="grp_year" string="Year" context="{'group_by': 'year'}"/>
+            </search>
         </field>
+    </record>
+
+    <record id="view_stock_batch_pivot" model="ir.ui.view">
+        <field name="name">stock.batch.pivot</field>
+        <field name="model">stock.batch</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="article_id" type="row"/>
+                <field name="name" type="row"/>
+                <field name="cost_price" type="measure"/>
+                <field name="selling_price" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_stock_batch" model="ir.actions.act_window">
+        <field name="name">Batches</field>
+        <field name="res_model">stock.batch</field>
+        <field name="view_mode">list,form,pivot</field>
+        <field name="context">{'search_default_grp_article': 1}</field>
     </record>
 </odoo>
