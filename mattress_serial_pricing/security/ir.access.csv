@@ -1,4 +1,0 @@
-id,name,model_id,group_id/id,operation,domain
-access_mattress_article_user,mattress.article user,mattress.article,stock.group_stock_user,r,
-access_mattress_article_manager,mattress.article manager,mattress.article,stock.group_stock_manager,crud,
-
