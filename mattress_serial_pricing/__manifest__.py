@@ -15,11 +15,11 @@
     ],
 
     "data": [
-        "security/ir.access.csv",
-        "views/mattress_article_views.xml",
-        "views/stock_lot_views.xml",
-        "views/sale_order_views.xml",
-    ],
+    "security/ir.model.access.csv",   # <-- pehle ir.access.csv tha
+    "views/mattress_article_views.xml",
+    "views/stock_lot_views.xml",
+    "views/sale_order_views.xml",
+],
 
     "installable": True,
     "application": True,
