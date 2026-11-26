@@ -5,7 +5,7 @@
         <field name="inherit_id" ref="stock.view_production_lot_form"/>
         <field name="arch" type="xml">
             <xpath expr="//sheet" position="inside">
-                <group string="Mattress Article & Pricing">
+                <group string="Mattress Article &amp; Pricing">
                     <field name="mattress_article_id"/>
                     <field name="mattress_mrp"/>
                     <field name="mattress_selling_price"/>
