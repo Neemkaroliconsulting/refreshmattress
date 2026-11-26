@@ -1,7 +1,0 @@
-id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_stock_article_user,stock.article user,model_stock_article,stock.group_stock_user,1,0,0,0
-access_stock_article_manager,stock.article manager,model_stock_article,stock.group_stock_manager,1,1,1,1
-access_stock_batch_user,stock.batch user,model_stock_batch,stock.group_stock_user,1,1,1,0
-access_stock_batch_manager,stock.batch manager,model_stock_batch,stock.group_stock_manager,1,1,1,1
-access_stock_batch_sales,stock.batch sales,model_stock_batch,sales_team.group_sale_salesman,1,0,0,0
-access_stock_article_sales,stock.article sales,model_stock_article,sales_team.group_sale_salesman,1,0,0,0

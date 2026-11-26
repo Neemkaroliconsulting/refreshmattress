@@ -1,8 +1,0 @@
-<odoo>
-    <menuitem id="menu_stock_article" name="Articles" parent="stock.menu_stock_inventory_control"
-              action="action_stock_article" sequence="40"/>
-    <menuitem id="menu_stock_batch" name="Batches" parent="stock.menu_stock_inventory_control"
-              action="action_stock_batch" sequence="41"/>
-    <menuitem id="menu_stock_batch_report" name="Batch Report" parent="stock.menu_warehouse_report"
-              action="action_stock_batch" sequence="50"/>
-</odoo>
