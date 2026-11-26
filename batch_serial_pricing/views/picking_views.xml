@@ -1,0 +1,15 @@
+<odoo>
+    <record id="view_picking_form_batch_year" model="ir.ui.view">
+        <field name="name">stock.picking.form.batch.year</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <field name="show_batch_year" invisible="1"/>
+                <group string="Batch (for serial numbers in this receipt)" invisible="not show_batch_year">
+                    <field name="batch_year" placeholder="e.g. 2024" readonly="state in ('done', 'cancel')"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

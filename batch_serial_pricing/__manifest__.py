@@ -1,0 +1,20 @@
+{
+    'name': 'Batch + Serial Pricing',
+    'version': '20.0.1.1.0',
+    'summary': 'Article > Batch (cost) > Serial tracking, batch chosen on sale line, batch-wise report',
+    'category': 'Inventory',
+    'author': 'Refresh Mattress',
+    'depends': ['stock', 'sale_stock', 'purchase_stock'],
+    'data': [
+        'security/ir.access.csv',
+        'views/article_views.xml',
+        'views/batch_views.xml',
+        'views/lot_views.xml',
+        'views/picking_views.xml',
+        'views/product_sale_views.xml',
+        'views/menus.xml',
+    ],
+    'license': 'LGPL-3',
+    'installable': True,
+    'application': False,
+}
