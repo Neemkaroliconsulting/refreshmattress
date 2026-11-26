@@ -1,3 +1,3 @@
-id,name,model_id,group_id/id,operation,domain
-access_mattress_article_user,mattress.article user,mattress.article,stock.group_stock_user,crud,
-
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_mattress_article_user,mattress.article user,model_mattress_article,stock.group_stock_user,1,0,0,0
+access_mattress_article_manager,mattress.article manager,model_mattress_article,stock.group_stock_manager,1,1,1,1
