@@ -1,0 +1,67 @@
+<odoo>
+    <record id="view_mattress_stock_report_list" model="ir.ui.view">
+        <field name="name">mattress.stock.report.list</field>
+        <field name="model">stock.quant</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="mattress_article_id"/>
+                <field name="mattress_batch_id"/>
+                <field name="product_id"/>
+                <field name="lot_id" string="Serial"/>
+                <field name="location_id"/>
+                <field name="quantity" sum="Total"/>
+                <field name="mattress_selling_value" sum="Total"/>
+                <field name="mattress_cost_value" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mattress_stock_report_pivot" model="ir.ui.view">
+        <field name="name">mattress.stock.report.pivot</field>
+        <field name="model">stock.quant</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="mattress_article_id" type="row"/>
+                <field name="mattress_batch_id" type="row"/>
+                <field name="quantity" type="measure"/>
+                <field name="mattress_selling_value" type="measure"/>
+                <field name="mattress_cost_value" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_mattress_stock_report_search" model="ir.ui.view">
+        <field name="name">mattress.stock.report.search</field>
+        <field name="model">stock.quant</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="mattress_article_id"/>
+                <field name="mattress_batch_id"/>
+                <field name="product_id"/>
+                <field name="lot_id" string="Serial"/>
+                <group>
+                    <filter name="group_article" string="Article" context="{'group_by': 'mattress_article_id'}"/>
+                    <filter name="group_batch" string="Batch" context="{'group_by': 'mattress_batch_id'}"/>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_location" string="Location" context="{'group_by': 'location_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mattress_stock_report" model="ir.actions.act_window">
+        <field name="name">Stock by Batch</field>
+        <field name="res_model">stock.quant</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="domain">[('location_id.usage', '=', 'internal'), ('mattress_batch_id', '!=', False)]</field>
+        <field name="search_view_id" ref="view_mattress_stock_report_search"/>
+        <field name="context">{'search_default_group_article': 1, 'search_default_group_batch': 1}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_mattress_stock_report_list')}),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_mattress_stock_report_pivot')})]"/>
+    </record>
+
+    <menuitem id="menu_mattress_stock_report" name="Stock by Batch"
+              parent="stock.menu_warehouse_report" action="action_mattress_stock_report"
+              sequence="87"/>
+</odoo>

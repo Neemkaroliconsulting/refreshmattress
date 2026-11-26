@@ -1,0 +1,61 @@
+<odoo>
+    <record id="view_mattress_batch_list" model="ir.ui.view">
+        <field name="name">mattress.batch.list</field>
+        <field name="model">mattress.batch</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="article_id"/>
+                <field name="name"/>
+                <field name="batch_year"/>
+                <field name="cost_price"/>
+                <field name="selling_price"/>
+                <field name="serial_count"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mattress_batch_form" model="ir.ui.view">
+        <field name="name">mattress.batch.form</field>
+        <field name="model">mattress.batch</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="article_id"/>
+                            <field name="name"/>
+                            <field name="batch_year"/>
+                        </group>
+                        <group>
+                            <field name="cost_price"/>
+                            <field name="selling_price"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Serial Numbers">
+                            <field name="lot_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="product_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mattress_batch" model="ir.actions.act_window">
+        <field name="name">Mattress Batches</field>
+        <field name="res_model">mattress.batch</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_mattress_batch" name="Mattress Batches"
+              parent="stock.menu_stock_config_settings" action="action_mattress_batch"
+              sequence="86"/>
+</odoo>
