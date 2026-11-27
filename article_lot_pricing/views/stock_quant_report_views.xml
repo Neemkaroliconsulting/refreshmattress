@@ -14,7 +14,7 @@
                 <field name="available_qty" sum="Total Qty"/>
                 <field name="lot_price"/>
                 <field name="lot_cost"/>
-                <!-- <field name="mrp_value" sum="Total Value"/> -->
+                <field name="mrp_value" sum="Total Value"/>
             </list>
         </field>
     </record>

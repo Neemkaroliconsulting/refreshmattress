@@ -1,11 +1,11 @@
 {
     "name": "Article Lot Pricing",
-    "version": "20.0.1.1.0",
+    "version": "20.0.1.2.0",
     "category": "Inventory/Inventory",
     "summary": "Article No. on product, MRP and cost per lot, live lot-wise stock report and lot selection on sale order",
     "author": "Custom",
     "license": "LGPL-3",
-    "depends": ["stock", "sale_management", "sale_stock"],
+    "depends": ["stock", "sale_management", "sale_stock", "purchase_stock"],
     "data": [
         "views/product_views.xml",
         "views/stock_lot_views.xml",

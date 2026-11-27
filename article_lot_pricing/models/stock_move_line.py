@@ -10,8 +10,17 @@ class StockMoveLine(models.Model):
     )
     lot_cost = fields.Float(
         string="Cost Price", digits="Product Price", copy=False,
-        help="Cost of the lot. Saved on the lot when the receipt is validated.",
+        help="Cost of the lot. Filled from the purchase order line; can be edited before validating.",
     )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get("move_id") and not vals.get("lot_cost"):
+                cost = self.env["stock.move"].browse(vals["move_id"])._get_po_lot_cost()
+                if cost:
+                    vals["lot_cost"] = cost
+        return super().create(vals_list)
 
     @api.onchange("lot_id")
     def _onchange_lot_id_lot_price(self):
@@ -22,17 +31,22 @@ class StockMoveLine(models.Model):
                 if line.lot_id.lot_cost:
                     line.lot_cost = line.lot_id.lot_cost
 
+    def _get_receipt_lot_cost(self):
+        self.ensure_one()
+        return self.lot_cost or self.move_id._get_po_lot_cost()
+
     def _prepare_new_lot_vals(self):
         vals = super()._prepare_new_lot_vals()
         if self.lot_price:
             vals["lot_price"] = self.lot_price
-        if self.lot_cost:
-            vals["lot_cost"] = self.lot_cost
+        cost = self._get_receipt_lot_cost()
+        if cost:
+            vals["lot_cost"] = cost
         return vals
 
     def _action_done(self):
         res = super()._action_done()
-        # Existing lot without MRP/cost: take the values typed on the receipt line.
+        # Existing lot without MRP/cost: take the values from the receipt line / PO.
         for line in self:
             if not line.exists() or not line.lot_id:
                 continue
@@ -40,6 +54,7 @@ class StockMoveLine(models.Model):
                 continue
             if line.lot_price and not line.lot_id.lot_price:
                 line.lot_id.lot_price = line.lot_price
-            if line.lot_cost and not line.lot_id.lot_cost:
-                line.lot_id.lot_cost = line.lot_cost
+            cost = line._get_receipt_lot_cost()
+            if cost and not line.lot_id.lot_cost:
+                line.lot_id.lot_cost = cost
         return res
