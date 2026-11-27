@@ -1,0 +1,25 @@
+<odoo>
+    <record id="view_move_line_operation_tree_lot_price" model="ir.ui.view">
+        <field name="name">stock.move.line.operations.lot.price</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_stock_move_line_operation_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="lot_price" optional="show"
+                       readonly="state in ('done', 'cancel')"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_move_line_detailed_tree_lot_price" model="ir.ui.view">
+        <field name="name">stock.move.line.detailed.lot.price</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_stock_move_line_detailed_operation_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="lot_price" optional="show"
+                       readonly="state in ('done', 'cancel')"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
