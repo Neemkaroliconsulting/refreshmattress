@@ -7,6 +7,8 @@
             <xpath expr="//list" position="inside">
                 <field name="lot_price" optional="show"
                        readonly="state in ('done', 'cancel')"/>
+                <field name="lot_cost" optional="show"
+                       readonly="state in ('done', 'cancel')"/>
             </xpath>
         </field>
     </record>
@@ -18,6 +20,8 @@
         <field name="arch" type="xml">
             <xpath expr="//list" position="inside">
                 <field name="lot_price" optional="show"
+                       readonly="state in ('done', 'cancel')"/>
+                <field name="lot_cost" optional="show"
                        readonly="state in ('done', 'cancel')"/>
             </xpath>
         </field>

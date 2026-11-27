@@ -7,6 +7,7 @@
             <xpath expr="//sheet" position="inside">
                 <group>
                     <field name="lot_price"/>
+                    <field name="lot_cost"/>
                 </group>
             </xpath>
         </field>

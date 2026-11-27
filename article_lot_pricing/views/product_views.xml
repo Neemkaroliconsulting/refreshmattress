@@ -4,11 +4,9 @@
         <field name="model">product.template</field>
         <field name="inherit_id" ref="product.product_template_form_view"/>
         <field name="arch" type="xml">
-            <xpath expr="//notebook" position="before">
-                <group name="article_group">
-                    <field name="article_no"/>
-                </group>
-            </xpath>
+            <field name="categ_id" position="after">
+                <field name="article_no"/>
+            </field>
         </field>
     </record>
 </odoo>
