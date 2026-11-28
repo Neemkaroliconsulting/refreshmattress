@@ -18,7 +18,6 @@
             </list>
         </field>
     </record>
-
     <record id="view_article_lot_report_pivot" model="ir.ui.view">
         <field name="name">article.lot.report.pivot</field>
         <field name="model">stock.quant</field>
