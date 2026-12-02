@@ -8,6 +8,10 @@
         <field name="model">account.move</field>
         <field name="inherit_id" ref="account.view_move_form"/>
         <field name="arch" type="xml">
+            <!-- Confirm: post, deliver (stock out) and open the Pay popup -->
+            <xpath expr="//button[@name='action_post'][@string='Confirm']" position="attributes">
+                <attribute name="context">{'validate_analytic': True, 'disable_abnormal_invoice_detection': False, 'mattress_confirm_flow': True}</attribute>
+            </xpath>
             <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='quantity']" position="before">
                 <field name="lot_id" optional="show"/>
             </xpath>
