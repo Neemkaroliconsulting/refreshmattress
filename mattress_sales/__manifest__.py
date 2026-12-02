@@ -5,7 +5,7 @@
     'summary': 'Lot wise MRP, variant/lot popup, customer type discount, free-item schemes',
     'depends': ['sale_management', 'sale_stock', 'stock'],
     'data': [
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'data/customer_type_data.xml',
         'views/customer_type_views.xml',
         'views/sale_scheme_views.xml',
