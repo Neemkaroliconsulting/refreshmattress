@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_mattress" model="ir.ui.view">
+        <field name="name">sale.order.form.mattress</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_open_lot_wizard"
+                        string="Select Variant / Lot"
+                        type="object"
+                        class="btn-primary"
+                        invisible="state not in ('draft', 'sent')"/>
+                <button name="action_apply_schemes"
+                        string="Apply Schemes"
+                        type="object"
+                        invisible="state not in ('draft', 'sent')"/>
+            </xpath>
+
+            <!-- New customer from the order: no quick create, full short form with
+                 mandatory Mobile and Customer Type -->
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="context">{'res_partner_search_mode': 'customer', 'show_address': 1, 'form_view_ref': 'mattress_sales.view_partner_form_from_so', 'mattress_so_customer': True}</attribute>
+                <attribute name="options">{"always_reload": True, "no_quick_create": True}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='order_line']/list//field[@name='product_uom_qty']"
+                   position="before">
+                <field name="lot_id" optional="show"/>
+                <field name="scheme_id" optional="show"/>
+                <field name="is_scheme_free" column_invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
