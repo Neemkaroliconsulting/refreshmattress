@@ -14,6 +14,11 @@
         'wizard/lot_select_wizard_views.xml',
         'views/sale_order_views.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'mattress_sales/static/src/js/sale_product_field_patch.js',
+        ],
+    },
     'installable': True,
     'application': False,
     'license': 'LGPL-3',
