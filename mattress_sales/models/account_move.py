@@ -18,23 +18,32 @@ class AccountMove(models.Model):
             'target': 'new',
             'context': {'default_move_id': self.id},
         }
-
-    # ------------------------------------------------------------------
+        # ------------------------------------------------------------------
     # Confirm button on a customer invoice:
     #   post invoice -> validate delivery (stock goes out) -> open Pay popup
-    # The form's Confirm button passes the 'mattress_confirm_flow' context.
+    # The form's Confirm button calls action_post with the context
+    # disable_abnormal_invoice_detection=False (automatic posting never does).
     # ------------------------------------------------------------------
     def action_post(self):
         res = super().action_post()
-        if res or not self.env.context.get('mattress_confirm_flow'):
+        if res or self.env.context.get('disable_abnormal_invoice_detection', True):
             return res
-        invoice = self.filtered(lambda m: m.move_type == 'out_invoice' and m.state == 'posted')
-        if len(invoice) != 1 or len(self) != 1:
-            return res
-        invoice._mattress_deliver()
-        if invoice.amount_residual > 0:
-            return invoice.action_register_payment()
-        return res
+    # # ------------------------------------------------------------------
+    # # Confirm button on a customer invoice:
+    # #   post invoice -> validate delivery (stock goes out) -> open Pay popup
+    # # The form's Confirm button passes the 'mattress_confirm_flow' context.
+    # # ------------------------------------------------------------------
+    # def action_post(self):
+    #     res = super().action_post()
+    #     if res or not self.env.context.get('mattress_confirm_flow'):
+    #         return res
+    #     invoice = self.filtered(lambda m: m.move_type == 'out_invoice' and m.state == 'posted')
+    #     if len(invoice) != 1 or len(self) != 1:
+    #         return res
+    #     invoice._mattress_deliver()
+    #     if invoice.amount_residual > 0:
+    #         return invoice.action_register_payment()
+    #     return res
 
     def _mattress_deliver(self):
         """Create and validate the delivery of a manually made invoice,
