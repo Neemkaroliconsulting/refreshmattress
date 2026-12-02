@@ -33,7 +33,7 @@
                             <field name="company_id" groups="base.group_multi_company"/>
                             <field name="active"/>
                         </group>
-                        <group string="Applies To (empty = everyone)">
+                        <group string="Applies To (Type OR Customer; both empty = everyone)">
                             <field name="customer_type_ids" widget="many2many_tags"
                                    options="{'no_create': True}"/>
                             <field name="partner_ids" widget="many2many_tags"/>

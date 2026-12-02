@@ -60,6 +60,10 @@ class SaleOrder(models.Model):
             base_lines = order.order_line.filtered(
                 lambda l: not l.display_type and not l.is_scheme_free and l.product_id
             )
+            # lot qty already used by normal lines of this order
+            used = {}
+            for bl in base_lines.filtered('lot_id'):
+                used[bl.lot_id.id] = used.get(bl.lot_id.id, 0.0) + bl.product_uom_qty
             vals_list = []
             for scheme in Scheme.search([]).filtered(lambda s: s._is_applicable(order)):
                 total_qty = sum(base_lines.filtered(scheme._line_matches).mapped('product_uom_qty'))
@@ -67,18 +71,59 @@ class SaleOrder(models.Model):
                     continue
                 times = int(total_qty // scheme.buy_qty) if scheme.repeat else 1
                 free_qty = times * scheme.free_qty
-                vals_list.append({
-                    'order_id': order.id,
-                    'product_id': scheme.free_product_id.id,
-                    'product_uom_qty': free_qty,
-                    'price_unit': scheme.free_product_id.lst_price,
-                    'discount': 100.0,
-                    'scheme_id': scheme.id,
-                    'is_scheme_free': True,
-                })
+                # free item also goes out of a lot (oldest first), split if needed
+                for lot, qty in order._get_free_lot_allocation(
+                        scheme.free_product_id, free_qty, used):
+                    vals_list.append({
+                        'order_id': order.id,
+                        'product_id': scheme.free_product_id.id,
+                        'product_uom_qty': qty,
+                        'price_unit': lot.mrp or scheme.free_product_id.lst_price,
+                        'discount': 100.0,
+                        'scheme_id': scheme.id,
+                        'is_scheme_free': True,
+                        'lot_id': lot.id,
+                    })
             if vals_list:
                 Line.create(vals_list)
         return True
+
+    def _get_free_lot_allocation(self, product, qty, used):
+        """Pick lots (oldest stock first) for a free product.
+        Returns [(lot, qty)]; lot is empty when the product is not lot tracked
+        or when the stock is not enough for the remaining qty.
+        `used` = {lot_id: qty already taken on this order}, updated here."""
+        self.ensure_one()
+        Lot = self.env['stock.lot']
+        if product.tracking == 'none':
+            return [(Lot, qty)]
+        domain = [
+            ('product_id', '=', product.id),
+            ('location_id.usage', '=', 'internal'),
+            ('lot_id', '!=', False),
+            ('quantity', '>', 0),
+        ]
+        if self.warehouse_id:
+            domain.append(('location_id', 'child_of', self.warehouse_id.view_location_id.id))
+        available = {}
+        for quant in self.env['stock.quant'].search(domain, order='in_date, id'):
+            entry = available.setdefault(quant.lot_id.id, [quant.lot_id, 0.0])
+            entry[1] += quant.quantity - quant.reserved_quantity
+        result = []
+        remaining = qty
+        for lot, avail in available.values():
+            avail -= used.get(lot.id, 0.0)
+            if avail <= 0:
+                continue
+            take = min(avail, remaining)
+            result.append((lot, take))
+            used[lot.id] = used.get(lot.id, 0.0) + take
+            remaining -= take
+            if remaining <= 0:
+                break
+        if remaining > 0:
+            result.append((Lot, remaining))
+        return result
 
     def action_confirm(self):
         # make sure the schemes are up to date before confirming

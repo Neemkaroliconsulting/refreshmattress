@@ -18,7 +18,7 @@ class SaleOrderLine(models.Model):
         # Lot wise MRP: price comes from the selected lot
         lot_lines = self.filtered(
             lambda l: l.lot_id and l.lot_id.mrp
-            and not l.qty_invoiced and not l.is_scheme_free
+            and not l.qty_invoiced
         )
         for line in lot_lines:
             line.price_unit = line.lot_id.mrp

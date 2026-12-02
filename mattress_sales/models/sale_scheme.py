@@ -21,13 +21,13 @@ class SaleScheme(models.Model):
         'customer.type',
         'sale_scheme_customer_type_rel', 'scheme_id', 'customer_type_id',
         string='Customer Types',
-        help='Leave empty to apply to all customer types.',
+        help='Scheme applies to customers of these types, OR to the specific customers below. Leave both empty for everyone.',
     )
     partner_ids = fields.Many2many(
         'res.partner',
         'sale_scheme_partner_rel', 'scheme_id', 'partner_id',
         string='Specific Customers',
-        help='Leave empty to apply to all customers.',
+        help='Scheme applies to these customers, OR to the customer types above. Leave both empty for everyone.',
     )
 
     # what has to be bought
@@ -74,11 +74,18 @@ class SaleScheme(models.Model):
             return False
         if self.company_id and self.company_id != order.company_id:
             return False
-        if self.customer_type_ids and order._get_customer_type() not in self.customer_type_ids:
-            return False
-        if self.partner_ids and order.partner_id not in self.partner_ids \
-                and order.partner_id.commercial_partner_id not in self.partner_ids:
-            return False
+        # Customer Types and Specific Customers work as OR:
+        # the scheme applies if the customer matches either one.
+        # Both empty = everyone.
+        if self.customer_type_ids or self.partner_ids:
+            type_ok = bool(self.customer_type_ids) and \
+                order._get_customer_type() in self.customer_type_ids
+            partner_ok = bool(self.partner_ids) and (
+                order.partner_id in self.partner_ids
+                or order.partner_id.commercial_partner_id in self.partner_ids
+            )
+            if not (type_ok or partner_ok):
+                return False
         return True
 
     def _line_matches(self, line):
