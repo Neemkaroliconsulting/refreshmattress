@@ -22,12 +22,12 @@ class SaleLotSelectWizard(models.TransientModel):
         values = product.product_template_variant_value_ids.mapped('name')
         return ', '.join(values) if values else product.display_name
 
-    @api.onchange('product_tmpl_id')
-    def _onchange_product_tmpl_id(self):
+    def _get_line_commands(self):
+        """Commands to fill the popup: every variant of the product with its
+        lots, location, available qty, age and MRP."""
         commands = [(5, 0, 0)]
         if not self.product_tmpl_id:
-            self.line_ids = commands
-            return
+            return commands
 
         today = fields.Date.context_today(self)
         variants = self.product_tmpl_id.product_variant_ids
@@ -66,7 +66,11 @@ class SaleLotSelectWizard(models.TransientModel):
                 'available_qty': 0.0,
                 'mrp': variant.lst_price,
             }))
-        self.line_ids = commands
+        return commands
+
+    @api.onchange('product_tmpl_id')
+    def _onchange_product_tmpl_id(self):
+        self.line_ids = self._get_line_commands()
 
     def action_add_to_order(self):
         self.ensure_one()
