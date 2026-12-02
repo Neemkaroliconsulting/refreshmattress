@@ -21,14 +21,27 @@ class SaleOrder(models.Model):
         self.ensure_one()
         if not self.partner_id:
             raise UserError(_('Please select a customer first.'))
-        return {
+        action = {
             'type': 'ir.actions.act_window',
             'name': _('Select Variant / Lot'),
             'res_model': 'sale.lot.select.wizard',
             'view_mode': 'form',
+            'views': [(False, 'form')],
             'target': 'new',
-            'context': {'default_order_id': self.id},
         }
+        template_id = self.env.context.get('default_product_tmpl_id')
+        if template_id:
+            # opened from the product selection on the order line:
+            # the product is already known, so fill the popup right away
+            wizard = self.env['sale.lot.select.wizard'].create({
+                'order_id': self.id,
+                'product_tmpl_id': template_id,
+            })
+            wizard.line_ids = wizard._get_line_commands()
+            action['res_id'] = wizard.id
+        else:
+            action['context'] = {'default_order_id': self.id}
+        return action
 
     # ------------------------------------------------------------------
     # Schemes (buy X get Y free)
