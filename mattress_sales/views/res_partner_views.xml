@@ -13,7 +13,7 @@
     </record>
 
     <!-- Short form used when a customer is created from the sale order:
-         Mobile and Customer Type are mandatory here -->
+         Phone and Customer Type are mandatory here -->
     <record id="view_partner_form_from_so" model="ir.ui.view">
         <field name="name">res.partner.form.from.so</field>
         <field name="model">res.partner</field>
@@ -24,7 +24,7 @@
                     <group>
                         <group>
                             <field name="name" required="1"/>
-                            <field name="mobile" required="1" widget="phone"/>
+                            <field name="phone" string="Mobile No." required="1" widget="phone"/>
                             <field name="customer_type_id" required="1"
                                    options="{'no_create': True}"/>
                         </group>
