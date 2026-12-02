@@ -20,6 +20,8 @@
     'assets': {
         'web.assets_backend': [
             'mattress_sales/static/src/js/sale_product_field_patch.js',
+            'mattress_sales/static/src/js/account_move_add_line_patch.js',
+            
         ],
     },
     'installable': True,
