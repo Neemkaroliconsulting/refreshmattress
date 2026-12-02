@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- MRP column on the operation lines of Receipts / Deliveries -->
     <record id="view_stock_move_line_operation_tree_mrp" model="ir.ui.view">
         <field name="name">stock.move.line.operations.list.mrp</field>
         <field name="model">stock.move.line</field>
