@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Customer Type on the normal customer form -->
+    <record id="view_partner_form_customer_type" model="ir.ui.view">
+        <field name="name">res.partner.form.customer.type</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="customer_type_id" options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Short form used when a customer is created from the sale order:
+         Mobile and Customer Type are mandatory here -->
+    <record id="view_partner_form_from_so" model="ir.ui.view">
+        <field name="name">res.partner.form.from.so</field>
+        <field name="model">res.partner</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <form string="New Customer">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" required="1"/>
+                            <field name="mobile" required="1" widget="phone"/>
+                            <field name="customer_type_id" required="1"
+                                   options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="email"/>
+                            <field name="street"/>
+                            <field name="city"/>
+                            <field name="vat"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="customer_type_dealer" model="customer.type">
+        <field name="name">Dealer</field>
+        <field name="discount_percent">25.0</field>
+    </record>
+    <record id="customer_type_customer" model="customer.type">
+        <field name="name">Customer</field>
+        <field name="discount_percent">10.0</field>
+    </record>
+    <record id="customer_type_relative" model="customer.type">
+        <field name="name">Relative</field>
+        <field name="discount_percent">20.0</field>
+    </record>
+    <record id="customer_type_vip" model="customer.type">
+        <field name="name">VIP</field>
+        <field name="discount_percent">25.0</field>
+    </record>
+</odoo>
