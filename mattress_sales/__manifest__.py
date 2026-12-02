@@ -3,7 +3,7 @@
     'version': '20.0.1.0.0',
     'category': 'Sales',
     'summary': 'Lot wise MRP, variant/lot popup, customer type discount, free-item schemes',
-    'depends': ['sale_management', 'sale_stock', 'stock'],
+    'depends': ['sale_management', 'sale_stock', 'stock', 'account'],
     'data': [
         'security/ir.access.csv',
         'data/customer_type_data.xml',
@@ -15,6 +15,7 @@
         'wizard/lot_select_wizard_views.xml',
         'views/sale_order_views.xml',
         'views/stock_move_line_views.xml',
+        'views/account_move_views.xml',
     ],
     'assets': {
         'web.assets_backend': [
