@@ -77,6 +77,7 @@ class SaleScheme(models.Model):
         # Customer Types and Specific Customers work as OR:
         # the scheme applies if the customer matches either one.
         # Both empty = everyone.
+                # Customer Types and Specific Customers work as OR
         if self.customer_type_ids or self.partner_ids:
             type_ok = bool(self.customer_type_ids) and \
                 order._get_customer_type() in self.customer_type_ids
