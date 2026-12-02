@@ -6,7 +6,8 @@ class SaleLotSelectWizard(models.TransientModel):
     _name = 'sale.lot.select.wizard'
     _description = 'Select Variant and Lot for Sale Order'
 
-    order_id = fields.Many2one('sale.order', required=True)
+    order_id = fields.Many2one('sale.order')
+    move_id = fields.Many2one('account.move')
     product_tmpl_id = fields.Many2one(
         'product.template',
         string='Product',
@@ -16,6 +17,14 @@ class SaleLotSelectWizard(models.TransientModel):
     line_ids = fields.One2many(
         'sale.lot.select.wizard.line', 'wizard_id', string='Variants / Lots'
     )
+
+    def _get_customer_type(self):
+        """Customer type of the sale order or of the invoice."""
+        self.ensure_one()
+        if self.order_id:
+            return self.order_id._get_customer_type()
+        partner = self.move_id.partner_id
+        return partner.customer_type_id or partner.commercial_partner_id.customer_type_id
 
     @api.model
     def _get_variant_desc(self, product):
@@ -37,6 +46,10 @@ class SaleLotSelectWizard(models.TransientModel):
             ('quantity', '>', 0),
         ]
         warehouse = self.order_id.warehouse_id
+        if not warehouse and self.move_id:
+            warehouse = self.env['stock.warehouse'].search(
+                [('company_id', '=', self.move_id.company_id.id)], limit=1
+            )
         if warehouse:
             domain.append(('location_id', 'child_of', warehouse.view_location_id.id))
         quants = self.env['stock.quant'].search(domain, order='in_date, id')
@@ -87,17 +100,30 @@ class SaleLotSelectWizard(models.TransientModel):
                     product=line.product_id.display_name,
                     lot=line.lot_id.name or '-',
                 ))
-            vals_list.append({
-                'order_id': self.order_id.id,
-                'product_id': line.product_id.id,
-                'product_uom_qty': line.qty_to_sell,
-                'price_unit': line.mrp,
-                'discount': line.discount,
-                'lot_id': line.lot_id.id,
-            })
-        self.env['sale.order.line'].create(vals_list)
-        # add free items of running schemes, if any
-        self.order_id._apply_schemes()
+            if self.move_id:
+                vals_list.append((0, 0, {
+                    'product_id': line.product_id.id,
+                    'quantity': line.qty_to_sell,
+                    'price_unit': line.mrp,
+                    'discount': line.discount,
+                    'lot_id': line.lot_id.id,
+                }))
+            else:
+                vals_list.append({
+                    'order_id': self.order_id.id,
+                    'product_id': line.product_id.id,
+                    'product_uom_qty': line.qty_to_sell,
+                    'price_unit': line.mrp,
+                    'discount': line.discount,
+                    'lot_id': line.lot_id.id,
+                })
+        if self.move_id:
+            # customer invoice: add the invoice lines
+            self.move_id.write({'invoice_line_ids': vals_list})
+        else:
+            self.env['sale.order.line'].create(vals_list)
+            # add free items of running schemes, if any
+            self.order_id._apply_schemes()
         return {'type': 'ir.actions.act_window_close'}
 
 
@@ -121,11 +147,15 @@ class SaleLotSelectWizardLine(models.TransientModel):
     )
     qty_to_sell = fields.Float(string='Qty to Sell')
 
-    @api.depends('mrp', 'wizard_id.order_id.partner_id.customer_type_id')
+    @api.depends(
+        'mrp',
+        'wizard_id.order_id.partner_id.customer_type_id',
+        'wizard_id.move_id.partner_id.customer_type_id',
+    )
     def _compute_net_price(self):
         for line in self:
-            order = line.wizard_id.order_id
-            ctype = order._get_customer_type() if order else False
+            wizard = line.wizard_id
+            ctype = wizard._get_customer_type() if wizard else False
             discount = ctype.discount_percent if ctype else 0.0
             line.discount = discount
             line.net_price = line.mrp * (1 - discount / 100.0)
