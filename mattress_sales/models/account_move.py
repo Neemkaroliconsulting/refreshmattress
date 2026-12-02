@@ -1,4 +1,4 @@
-from odoo import _, models
+from odoo import Command, _, models
 from odoo.exceptions import UserError
 
 
@@ -18,3 +18,92 @@ class AccountMove(models.Model):
             'target': 'new',
             'context': {'default_move_id': self.id},
         }
+
+    # ------------------------------------------------------------------
+    # Confirm button on a customer invoice:
+    #   post invoice -> validate delivery (stock goes out) -> open Pay popup
+    # The form's Confirm button passes the 'mattress_confirm_flow' context.
+    # ------------------------------------------------------------------
+    def action_post(self):
+        res = super().action_post()
+        if res or not self.env.context.get('mattress_confirm_flow'):
+            return res
+        invoice = self.filtered(lambda m: m.move_type == 'out_invoice' and m.state == 'posted')
+        if len(invoice) != 1 or len(self) != 1:
+            return res
+        invoice._mattress_deliver()
+        if invoice.amount_residual > 0:
+            return invoice.action_register_payment()
+        return res
+
+    def _mattress_deliver(self):
+        """Create and validate the delivery of a manually made invoice,
+        with the lot chosen on each invoice line. Lines that come from a
+        sale order are skipped: their delivery is handled by the order."""
+        self.ensure_one()
+        lines = self.invoice_line_ids.filtered(
+            lambda l: l.display_type == 'product'
+            and l.product_id.is_storable
+            and l.quantity > 0
+            and not l.sale_line_ids
+        )
+        if not lines:
+            return False
+
+        warehouse = self.env['stock.warehouse'].search(
+            [('company_id', '=', self.company_id.id)], limit=1
+        )
+        picking_type = warehouse.out_type_id
+        if not picking_type:
+            raise UserError(_('No delivery operation type found for this company.'))
+        src = picking_type.default_location_src_id
+        dest = self.partner_id.property_stock_customer
+
+        picking = self.env['stock.picking'].create({
+            'partner_id': self.partner_id.id,
+            'picking_type_id': picking_type.id,
+            'location_id': src.id,
+            'location_dest_id': dest.id,
+            'origin': self.name,
+        })
+        pairs = []
+        for line in lines:
+            move = self.env['stock.move'].create({
+                'picking_id': picking.id,
+                'product_id': line.product_id.id,
+                'product_uom_qty': line.quantity,
+                'uom_id': line.product_uom_id.id,
+                'location_id': src.id,
+                'location_dest_id': dest.id,
+            })
+            pairs.append((line, move))
+        picking.action_confirm()
+
+        for line, move in pairs:
+            if line.lot_id:
+                # same lot as on the invoice line
+                self.env['stock.move.line'].create({
+                    'move_id': move.id,
+                    'picking_id': picking.id,
+                    'product_id': line.product_id.id,
+                    'uom_id': line.product_uom_id.id,
+                    'lot_id': line.lot_id.id,
+                    'quantity': line.quantity,
+                    'location_id': src.id,
+                    'location_dest_id': dest.id,
+                })
+            else:
+                move._action_assign()
+                if move.quantity < move.product_uom_qty:
+                    move.quantity = move.product_uom_qty
+        picking.move_ids.write({'picked': True})
+
+        picking.with_context(skip_backorder=True).button_validate()
+        if picking.state != 'done':
+            raise UserError(_(
+                'The delivery %s could not be validated automatically. '
+                'Please check the stock and the lots on the invoice lines.',
+                picking.name,
+            ))
+        self.message_post(body=_('Delivery %s validated.', picking.name))
+        return picking
