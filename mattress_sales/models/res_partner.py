@@ -11,12 +11,12 @@ class ResPartner(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        # Customer created from the sale order form: Mobile and Customer Type are mandatory
+        # Customer created from the sale order form: Phone and Customer Type are mandatory
         if self.env.context.get('mattress_so_customer'):
             for vals in vals_list:
-                if not vals.get('mobile') or not vals.get('customer_type_id'):
+                if not vals.get('phone') or not vals.get('customer_type_id'):
                     raise ValidationError(_(
-                        'Mobile number and Customer Type are mandatory '
+                        'Phone number and Customer Type are mandatory '
                         'when creating a customer from a sale order.'
                     ))
         return super().create(vals_list)
