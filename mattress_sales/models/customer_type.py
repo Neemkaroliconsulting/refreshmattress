@@ -1,7 +1,6 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
-
 class CustomerType(models.Model):
     _name = 'customer.type'
     _description = 'Customer Type'
