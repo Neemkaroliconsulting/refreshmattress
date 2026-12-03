@@ -1,6 +1,6 @@
 import logging
 
-from odoo import _, fields, models
+from odoo import Command, _, fields, models
 from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
@@ -12,6 +12,17 @@ class AccountMove(models.Model):
     mattress_picking_id = fields.Many2one(
         'stock.picking', string='Delivery', copy=False, readonly=True
     )
+
+    def action_view_mattress_delivery(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Delivery'),
+            'res_model': 'stock.picking',
+            'res_id': self.mattress_picking_id.id,
+            'view_mode': 'form',
+            'views': [(False, 'form')],
+        }
 
     def action_open_lot_wizard(self):
         self.ensure_one()
@@ -49,8 +60,36 @@ class AccountMove(models.Model):
             return res
         invoice._mattress_deliver()
         if invoice.amount_residual > 0:
-            return invoice.action_register_payment()
+            return invoice.action_open_split_payment()
         return res
+
+    # ------------------------------------------------------------------
+    # Split payment popup (Cash + UPI + Bank/Card ... in one go)
+    # ------------------------------------------------------------------
+    def action_open_split_payment(self):
+        self.ensure_one()
+        if self.amount_residual <= 0:
+            raise UserError(_('Nothing left to pay on this invoice.'))
+        wizard = self.env['mattress.payment.wizard'].create({
+            'move_id': self.id,
+            'line_ids': [Command.create({'amount': self.amount_residual})],
+        })
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Register Payment'),
+            'res_model': 'mattress.payment.wizard',
+            'res_id': wizard.id,
+            'view_mode': 'form',
+            'views': [(False, 'form')],
+            'target': 'new',
+        }
+
+    def action_register_payment(self):
+        # the Pay button of a customer invoice opens the split payment popup
+        if (len(self) == 1 and self.move_type == 'out_invoice'
+                and self.state == 'posted' and self.amount_residual > 0):
+            return self.action_open_split_payment()
+        return super().action_register_payment()
 
     def _mattress_deliver(self):
         """Create and validate the delivery of a manually made invoice,
@@ -66,6 +105,15 @@ class AccountMove(models.Model):
             and not l.sale_line_ids
         )
         if not lines:
+            details = ', '.join(
+                '%s [storable=%s, qty=%s, from_sale_order=%s]' % (
+                    l.product_id.display_name, l.product_id.is_storable,
+                    l.quantity, bool(l.sale_line_ids),
+                )
+                for l in self.invoice_line_ids.filtered(lambda l: l.display_type == 'product')
+            )
+            _logger.info('mattress delivery skipped for %s: %s', self.name, details)
+            self.message_post(body=_('No delivery created. Invoice lines: %s', details))
             return False
 
         warehouse = self.env['stock.warehouse'].search(
