@@ -77,7 +77,17 @@ class AccountMove(models.Model):
         src = picking_type.default_location_src_id
         dest = self.partner_id.property_stock_customer
 
-        picking = self.env['stock.picking'].create({
+        # the invoice form context has default_move_type='out_invoice' etc.
+        # which must not leak into the stock records
+        ctx = {
+            k: v for k, v in self.env.context.items()
+            if not k.startswith(('default_', 'search_default_'))
+        }
+        Picking = self.env['stock.picking'].with_context(ctx)
+        Move = self.env['stock.move'].with_context(ctx)
+        MoveLine = self.env['stock.move.line'].with_context(ctx)
+
+        picking = Picking.create({
             'partner_id': self.partner_id.id,
             'picking_type_id': picking_type.id,
             'location_id': src.id,
@@ -86,7 +96,7 @@ class AccountMove(models.Model):
         })
         pairs = []
         for line in lines:
-            move = self.env['stock.move'].create({
+            move = Move.create({
                 'picking_id': picking.id,
                 'product_id': line.product_id.id,
                 'product_uom_qty': line.quantity,
@@ -100,7 +110,7 @@ class AccountMove(models.Model):
         for line, move in pairs:
             if line.lot_id:
                 # same lot as on the invoice line
-                self.env['stock.move.line'].create({
+                MoveLine.create({
                     'move_id': move.id,
                     'picking_id': picking.id,
                     'product_id': line.product_id.id,
