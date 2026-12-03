@@ -1,9 +1,17 @@
-from odoo import Command, _, models
+import logging
+
+from odoo import _, fields, models
 from odoo.exceptions import UserError
+
+_logger = logging.getLogger(__name__)
 
 
 class AccountMove(models.Model):
     _inherit = 'account.move'
+
+    mattress_picking_id = fields.Many2one(
+        'stock.picking', string='Delivery', copy=False, readonly=True
+    )
 
     def action_open_lot_wizard(self):
         self.ensure_one()
@@ -18,38 +26,39 @@ class AccountMove(models.Model):
             'target': 'new',
             'context': {'default_move_id': self.id},
         }
-        # ------------------------------------------------------------------
+
+    # ------------------------------------------------------------------
     # Confirm button on a customer invoice:
     #   post invoice -> validate delivery (stock goes out) -> open Pay popup
     # The form's Confirm button calls action_post with the context
     # disable_abnormal_invoice_detection=False (automatic posting never does).
     # ------------------------------------------------------------------
     def action_post(self):
+        # only a single draft invoice is handled by this flow
+        was_draft = len(self) == 1 and self.state == 'draft'
         res = super().action_post()
-        if res or self.env.context.get('disable_abnormal_invoice_detection', True):
+        confirm_button = not self.env.context.get('disable_abnormal_invoice_detection', True)
+        _logger.info(
+            'mattress confirm flow: moves=%s was_draft=%s confirm_button=%s state=%s type=%s',
+            self.ids, was_draft, confirm_button, self.mapped('state'), self.mapped('move_type'),
+        )
+        if not (was_draft and confirm_button):
             return res
-    # # ------------------------------------------------------------------
-    # # Confirm button on a customer invoice:
-    # #   post invoice -> validate delivery (stock goes out) -> open Pay popup
-    # # The form's Confirm button passes the 'mattress_confirm_flow' context.
-    # # ------------------------------------------------------------------
-    # def action_post(self):
-    #     res = super().action_post()
-    #     if res or not self.env.context.get('mattress_confirm_flow'):
-    #         return res
-    #     invoice = self.filtered(lambda m: m.move_type == 'out_invoice' and m.state == 'posted')
-    #     if len(invoice) != 1 or len(self) != 1:
-    #         return res
-    #     invoice._mattress_deliver()
-    #     if invoice.amount_residual > 0:
-    #         return invoice.action_register_payment()
-    #     return res
+        invoice = self.filtered(lambda m: m.move_type == 'out_invoice' and m.state == 'posted')
+        if not invoice:
+            return res
+        invoice._mattress_deliver()
+        if invoice.amount_residual > 0:
+            return invoice.action_register_payment()
+        return res
 
     def _mattress_deliver(self):
         """Create and validate the delivery of a manually made invoice,
         with the lot chosen on each invoice line. Lines that come from a
         sale order are skipped: their delivery is handled by the order."""
         self.ensure_one()
+        if self.mattress_picking_id:
+            return self.mattress_picking_id
         lines = self.invoice_line_ids.filtered(
             lambda l: l.display_type == 'product'
             and l.product_id.is_storable
@@ -114,5 +123,6 @@ class AccountMove(models.Model):
                 'Please check the stock and the lots on the invoice lines.',
                 picking.name,
             ))
+        self.mattress_picking_id = picking
         self.message_post(body=_('Delivery %s validated.', picking.name))
         return picking
