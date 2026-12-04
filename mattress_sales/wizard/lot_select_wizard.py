@@ -1,5 +1,5 @@
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import UserError
 
 
 class SaleLotSelectWizard(models.TransientModel):
@@ -72,6 +72,7 @@ class SaleLotSelectWizard(models.TransientModel):
             }))
 
         # variants without stock are also shown, so the alternatives are visible
+        # (they can be billed too, even if there is no stock)
         for variant in variants - covered_variants:
             commands.append((0, 0, {
                 'product_id': variant.id,
@@ -91,15 +92,10 @@ class SaleLotSelectWizard(models.TransientModel):
         if not lines_to_add:
             raise UserError(_('Please enter Qty to Sell on at least one line.'))
 
+        # No stock check here: billing is allowed even when the product
+        # is not in inventory (or the qty is more than the available stock).
         vals_list = []
         for line in lines_to_add:
-            if line.qty_to_sell > line.available_qty:
-                raise ValidationError(_(
-                    'Only %(avail)s available for %(product)s (Lot: %(lot)s).',
-                    avail=line.available_qty,
-                    product=line.product_id.display_name,
-                    lot=line.lot_id.name or '-',
-                ))
             if self.move_id:
                 vals_list.append((0, 0, {
                     'product_id': line.product_id.id,
