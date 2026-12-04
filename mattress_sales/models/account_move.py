@@ -101,11 +101,24 @@ class AccountMove(models.Model):
             return self.action_open_split_payment()
         return super().action_register_payment()
 
+    def _mattress_lot_location(self, line):
+        """Internal location where the lot of an invoice line is in stock."""
+        self.ensure_one()
+        quant = self.env['stock.quant'].search([
+            ('lot_id', '=', line.lot_id.id),
+            ('product_id', '=', line.product_id.id),
+            ('location_id.usage', '=', 'internal'),
+            ('quantity', '>', 0),
+            ('company_id', '=', self.company_id.id),
+        ], order='in_date, id', limit=1)
+        return quant.location_id
+
     def _mattress_deliver(self):
         """Create and validate the delivery of a manually made invoice,
         with the lot chosen on each invoice line. Lines that come from a
         sale order are skipped: their delivery is handled by the order.
 
+        The delivery goes out of the warehouse where the chosen lots are.
         Billing without stock is allowed: a lot/serial tracked product
         without a lot on the line is only billed (no stock move), because
         Odoo cannot deliver a tracked product without a lot."""
@@ -140,7 +153,21 @@ class AccountMove(models.Model):
             self.message_post(body=_('No delivery created. Invoice lines: %s', details))
             return False
 
-        warehouse = self.env['stock.warehouse'].search(
+        # warehouse of the chosen lots (one invoice = one warehouse)
+        lot_locations = {
+            line.id: self._mattress_lot_location(line)
+            for line in lines if line.lot_id
+        }
+        warehouses = self.env['stock.warehouse']
+        for location in lot_locations.values():
+            warehouses |= location.warehouse_id
+        if len(warehouses) > 1:
+            raise UserError(_(
+                'The lots on this invoice are in different warehouses (%s). '
+                'Please make a separate invoice for each warehouse.',
+                ', '.join(warehouses.mapped('name')),
+            ))
+        warehouse = warehouses or self.env['stock.warehouse'].search(
             [('company_id', '=', self.company_id.id)], limit=1
         )
         picking_type = warehouse.out_type_id
@@ -181,7 +208,8 @@ class AccountMove(models.Model):
 
         for line, move in pairs:
             if line.lot_id:
-                # same lot as on the invoice line
+                # same lot (and the location it is in) as on the invoice line
+                lot_location = lot_locations.get(line.id) or src
                 MoveLine.create({
                     'move_id': move.id,
                     'picking_id': picking.id,
@@ -189,7 +217,7 @@ class AccountMove(models.Model):
                     'uom_id': line.product_uom_id.id,
                     'lot_id': line.lot_id.id,
                     'quantity': line.quantity,
-                    'location_id': src.id,
+                    'location_id': lot_location.id,
                     'location_dest_id': dest.id,
                 })
             else:
