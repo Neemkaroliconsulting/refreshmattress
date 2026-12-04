@@ -131,6 +131,38 @@ class SaleOrder(models.Model):
         return super().action_confirm()
 
     # ------------------------------------------------------------------
+    # Confirm & Pay: confirm the order, make + post the invoice and open
+    # the split payment popup. The delivery stays pending (driver delivers).
+    # ------------------------------------------------------------------
+    def action_confirm_and_pay(self):
+        self.ensure_one()
+        if self.state not in ('draft', 'sent'):
+            raise UserError(_('Only a draft quotation can be confirmed.'))
+        res = self.action_confirm()
+        if isinstance(res, dict):
+            # a standard popup (warning / wizard) came up, let it finish first
+            return res
+        if not self.order_line.filtered(lambda l: l.qty_to_invoice > 0):
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Order confirmed'),
+                    'message': _(
+                        'Nothing to invoice yet. Set the product Invoicing Policy '
+                        'to "Ordered quantities" to bill at confirmation.'
+                    ),
+                    'type': 'warning',
+                    'sticky': False,
+                },
+            }
+        invoice = self._create_invoices()
+        invoice.action_post()
+        if invoice._mattress_amount_to_pay() > 0:
+            return invoice.action_open_split_payment()
+        return True
+
+    # ------------------------------------------------------------------
     # Reserve the same lot in delivery which was selected on the line
     # ------------------------------------------------------------------
     def _action_confirm(self):
