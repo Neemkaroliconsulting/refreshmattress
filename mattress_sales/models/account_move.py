@@ -1,6 +1,6 @@
 import logging
 
-from odoo import Command, _, fields, models
+from odoo import _, fields, models
 from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
@@ -12,6 +12,19 @@ class AccountMove(models.Model):
     mattress_picking_id = fields.Many2one(
         'stock.picking', string='Delivery', copy=False, readonly=True
     )
+
+    def _mattress_amount_to_pay(self):
+        """Odoo 20 keeps payments that are not yet matched with a bank
+        statement outside amount_residual, so they are subtracted here."""
+        self.ensure_one()
+        unmatched = self.reconciled_payment_ids.filtered(
+            lambda p: not p.is_reconciled and not p.is_matched and p.state == 'paid'
+        )
+        paid = sum(
+            p.currency_id._convert(p.amount, self.currency_id, self.company_id, p.date)
+            for p in unmatched
+        )
+        return max(self.amount_residual - paid, 0.0)
 
     def action_view_mattress_delivery(self):
         self.ensure_one()
@@ -59,7 +72,7 @@ class AccountMove(models.Model):
         if not invoice:
             return res
         invoice._mattress_deliver()
-        if invoice.amount_residual > 0:
+        if invoice._mattress_amount_to_pay() > 0:
             return invoice.action_open_split_payment()
         return res
 
@@ -68,12 +81,9 @@ class AccountMove(models.Model):
     # ------------------------------------------------------------------
     def action_open_split_payment(self):
         self.ensure_one()
-        if self.amount_residual <= 0:
+        if self._mattress_amount_to_pay() <= 0:
             raise UserError(_('Nothing left to pay on this invoice.'))
-        wizard = self.env['mattress.payment.wizard'].create({
-            'move_id': self.id,
-            'line_ids': [Command.create({'amount': self.amount_residual})],
-        })
+        wizard = self.env['mattress.payment.wizard'].create({'move_id': self.id})
         return {
             'type': 'ir.actions.act_window',
             'name': _('Register Payment'),
@@ -87,7 +97,7 @@ class AccountMove(models.Model):
     def action_register_payment(self):
         # the Pay button of a customer invoice opens the split payment popup
         if (len(self) == 1 and self.move_type == 'out_invoice'
-                and self.state == 'posted' and self.amount_residual > 0):
+                and self.state == 'posted' and self._mattress_amount_to_pay() > 0):
             return self.action_open_split_payment()
         return super().action_register_payment()
 
