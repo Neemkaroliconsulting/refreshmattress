@@ -22,7 +22,6 @@
             <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='quantity']" position="before">
                 <field name="lot_id" optional="show"/>
             </xpath>
-
             <!-- Confirm button at the bottom of the customer invoice.
                  Same context as the standard Confirm button, so the
                  delivery + payment popup flow runs from here too. -->
