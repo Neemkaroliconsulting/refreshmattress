@@ -26,6 +26,13 @@ class SaleLotSelectWizard(models.TransientModel):
         partner = self.move_id.partner_id
         return partner.customer_type_id or partner.commercial_partner_id.customer_type_id
 
+    def _get_discount_percent(self):
+        """Special discount of the customer, else his Customer Type discount."""
+        self.ensure_one()
+        partner = self.order_id.partner_id if self.order_id else self.move_id.partner_id
+        discount = partner._get_mattress_discount() if partner else None
+        return discount or 0.0
+
     @api.model
     def _get_variant_desc(self, product):
         values = product.product_template_variant_value_ids.mapped('name')
@@ -146,12 +153,17 @@ class SaleLotSelectWizardLine(models.TransientModel):
     @api.depends(
         'mrp',
         'wizard_id.order_id.partner_id.customer_type_id',
+        'wizard_id.order_id.partner_id.customer_type_id.discount_percent',
+        'wizard_id.order_id.partner_id.use_custom_discount',
+        'wizard_id.order_id.partner_id.custom_discount_percent',
         'wizard_id.move_id.partner_id.customer_type_id',
+        'wizard_id.move_id.partner_id.customer_type_id.discount_percent',
+        'wizard_id.move_id.partner_id.use_custom_discount',
+        'wizard_id.move_id.partner_id.custom_discount_percent',
     )
     def _compute_net_price(self):
         for line in self:
             wizard = line.wizard_id
-            ctype = wizard._get_customer_type() if wizard else False
-            discount = ctype.discount_percent if ctype else 0.0
+            discount = wizard._get_discount_percent() if wizard else 0.0
             line.discount = discount
             line.net_price = line.mrp * (1 - discount / 100.0)
