@@ -15,6 +15,11 @@
                         string="Apply Schemes"
                         type="object"
                         invisible="state not in ('draft', 'sent')"/>
+                <button name="action_confirm_and_pay"
+                        string="Confirm &amp; Pay"
+                        type="object"
+                        class="btn-primary"
+                        invisible="state not in ('draft', 'sent')"/>
             </xpath>
 
             <!-- New customer from the order: no quick create, full short form with
