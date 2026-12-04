@@ -24,9 +24,17 @@ class SaleOrderLine(models.Model):
             line.price_unit = line.lot_id.mrp
         super(SaleOrderLine, self - lot_lines)._compute_price_unit()
 
-    @api.depends('order_id.partner_id', 'order_id.partner_id.customer_type_id', 'is_scheme_free')
+    @api.depends(
+        'order_id.partner_id',
+        'order_id.partner_id.customer_type_id',
+        'order_id.partner_id.customer_type_id.discount_percent',
+        'order_id.partner_id.use_custom_discount',
+        'order_id.partner_id.custom_discount_percent',
+        'is_scheme_free',
+    )
     def _compute_discount(self):
-        # Customer type discount (Dealer / Customer / Relative / VIP ...).
+        # Customer discount: special discount of the customer if set,
+        # else the discount of his Customer Type (Dealer / Customer / Relative / VIP ...).
         # Confirmed orders are left untouched.
         locked = self.filtered(lambda l: l.order_id.state not in ('draft', 'sent'))
         open_lines = self - locked
@@ -37,6 +45,7 @@ class SaleOrderLine(models.Model):
             if line.is_scheme_free:
                 line.discount = 100.0
                 continue
-            ctype = line.order_id._get_customer_type() if line.order_id else False
-            if ctype:
-                line.discount = ctype.discount_percent
+            partner = line.order_id.partner_id
+            discount = partner._get_mattress_discount() if partner else None
+            if discount is not None:
+                line.discount = discount
