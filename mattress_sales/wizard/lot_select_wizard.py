@@ -40,25 +40,21 @@ class SaleLotSelectWizard(models.TransientModel):
 
     def _get_line_commands(self):
         """Commands to fill the popup: every variant of the product with its
-        lots, location, available qty, age and MRP."""
+        lots, location, available qty, age and MRP. Stock of all warehouses
+        of the company is shown."""
         commands = [(5, 0, 0)]
         if not self.product_tmpl_id:
             return commands
 
         today = fields.Date.context_today(self)
         variants = self.product_tmpl_id.product_variant_ids
+        company = self.order_id.company_id or self.move_id.company_id or self.env.company
         domain = [
             ('product_id', 'in', variants.ids),
             ('location_id.usage', '=', 'internal'),
             ('quantity', '>', 0),
+            ('company_id', '=', company.id),
         ]
-        warehouse = self.order_id.warehouse_id
-        if not warehouse and self.move_id:
-            warehouse = self.env['stock.warehouse'].search(
-                [('company_id', '=', self.move_id.company_id.id)], limit=1
-            )
-        if warehouse:
-            domain.append(('location_id', 'child_of', warehouse.view_location_id.id))
         quants = self.env['stock.quant'].search(domain, order='in_date, id')
 
         covered_variants = self.env['product.product']
@@ -98,6 +94,19 @@ class SaleLotSelectWizard(models.TransientModel):
         lines_to_add = self.line_ids.filtered(lambda l: l.qty_to_sell > 0)
         if not lines_to_add:
             raise UserError(_('Please enter Qty to Sell on at least one line.'))
+
+        if self.order_id:
+            # One order is delivered from one warehouse: the order takes the
+            # warehouse of the chosen lots.
+            warehouses = lines_to_add.mapped('location_id.warehouse_id')
+            if len(warehouses) > 1:
+                raise UserError(_(
+                    'The selected lots are in different warehouses (%s). '
+                    'Please make a separate order for each warehouse.',
+                    ', '.join(warehouses.mapped('name')),
+                ))
+            if warehouses and warehouses != self.order_id.warehouse_id:
+                self.order_id.warehouse_id = warehouses
 
         # No stock check here: billing is allowed even when the product
         # is not in inventory (or the qty is more than the available stock).
