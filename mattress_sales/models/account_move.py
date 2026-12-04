@@ -104,16 +104,30 @@ class AccountMove(models.Model):
     def _mattress_deliver(self):
         """Create and validate the delivery of a manually made invoice,
         with the lot chosen on each invoice line. Lines that come from a
-        sale order are skipped: their delivery is handled by the order."""
+        sale order are skipped: their delivery is handled by the order.
+
+        Billing without stock is allowed: a lot/serial tracked product
+        without a lot on the line is only billed (no stock move), because
+        Odoo cannot deliver a tracked product without a lot."""
         self.ensure_one()
         if self.mattress_picking_id:
             return self.mattress_picking_id
-        lines = self.invoice_line_ids.filtered(
+        product_lines = self.invoice_line_ids.filtered(
             lambda l: l.display_type == 'product'
             and l.product_id.is_storable
             and l.quantity > 0
             and not l.sale_line_ids
         )
+        # tracked product without a lot: bill only, no delivery
+        skipped = product_lines.filtered(
+            lambda l: l.product_id.tracking != 'none' and not l.lot_id
+        )
+        lines = product_lines - skipped
+        if skipped:
+            self.message_post(body=_(
+                'Billed without delivery (no lot selected): %s',
+                ', '.join(skipped.mapped('product_id.display_name')),
+            ))
         if not lines:
             details = ', '.join(
                 '%s [storable=%s, qty=%s, from_sale_order=%s]' % (
