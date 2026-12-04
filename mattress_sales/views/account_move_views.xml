@@ -22,6 +22,20 @@
             <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='quantity']" position="before">
                 <field name="lot_id" optional="show"/>
             </xpath>
+
+            <!-- Confirm button at the bottom of the customer invoice.
+                 Same context as the standard Confirm button, so the
+                 delivery + payment popup flow runs from here too. -->
+            <xpath expr="//sheet" position="inside">
+                <div class="d-flex justify-content-end mt-3"
+                     invisible="state != 'draft' or move_type != 'out_invoice'">
+                    <button name="action_post"
+                            type="object"
+                            string="Confirm"
+                            class="btn-primary"
+                            context="{'validate_analytic': True, 'disable_abnormal_invoice_detection': False}"/>
+                </div>
+            </xpath>
         </field>
     </record>
 </odoo>
