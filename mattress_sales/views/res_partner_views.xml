@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Customer Type on the normal customer form -->
+    <!-- Customer Type and Special Discount on the normal customer form -->
     <record id="view_partner_form_customer_type" model="ir.ui.view">
         <field name="name">res.partner.form.customer.type</field>
         <field name="model">res.partner</field>
@@ -8,6 +8,8 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='category_id']" position="after">
                 <field name="customer_type_id" options="{'no_create': True}"/>
+                <field name="use_custom_discount"/>
+                <field name="custom_discount_percent" invisible="not use_custom_discount"/>
             </xpath>
         </field>
     </record>
@@ -27,6 +29,8 @@
                             <field name="phone" string="Mobile No." required="1" widget="phone"/>
                             <field name="customer_type_id" required="1"
                                    options="{'no_create': True}"/>
+                            <field name="use_custom_discount"/>
+                            <field name="custom_discount_percent" invisible="not use_custom_discount"/>
                         </group>
                         <group>
                             <field name="email"/>
