@@ -11,6 +11,7 @@
                 <field name="free_product_id"/>
                 <field name="free_qty"/>
                 <field name="customer_type_ids" widget="many2many_tags"/>
+                <field name="dealer_ids" widget="many2many_tags" optional="hide"/>
                 <field name="date_from"/>
                 <field name="date_to"/>
                 <field name="active" column_invisible="1"/>
@@ -33,17 +34,20 @@
                             <field name="company_id" groups="base.group_multi_company"/>
                             <field name="active"/>
                         </group>
-                        <group string="Applies To (Type OR Customer; both empty = everyone)">
+                        <group string="Applies To (any one match; all empty = everyone)">
                             <field name="customer_type_ids" widget="many2many_tags"
                                    options="{'no_create': True}"/>
                             <field name="partner_ids" widget="many2many_tags"/>
+                            <!-- Only customers whose Customer Type is Dealer -->
+                            <field name="dealer_ids" widget="many2many_tags"
+                                   domain="[('customer_type_id', '=', %(mattress_sales.customer_type_dealer)d)]"
+                                   options="{'no_create': True}"/>
                         </group>
                     </group>
                     <group>
                         <group string="Buy">
-                            <field name="buy_category_ids" widget="many2many_tags"/>
                             <field name="buy_template_ids" widget="many2many_tags"/>
-                            <field name="buy_qty"/>
+                            <field name="buy_qty" string="Buy Qty (Min)"/>
                         </group>
                         <group string="Get Free">
                             <field name="free_product_id"/>
