@@ -58,14 +58,16 @@
                 <field name="is_scheme_free" column_invisible="1"/>
             </xpath>
 
-       <!-- View button after the Amount column: shows the lot of the line -->
+                 <!-- View button after the Amount column: opens the Select Variant / Lot
+                 popup of the line's product. Quotation: Add to Order is visible,
+                 confirmed order: view only. -->
             <xpath expr="//field[@name='order_line']/list" position="inside">
                 <button name="action_view_lot"
                         type="object"
                         string="View"
                         icon="fa-eye"
-                        title="View selected lot"
-                        invisible="not lot_id"/>
+                        title="Select Variant / Lot"
+                        invisible="not product_id or display_type"/>
             </xpath>
         </field>
     </record>
