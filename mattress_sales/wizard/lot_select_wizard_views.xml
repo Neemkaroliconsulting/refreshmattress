@@ -8,12 +8,16 @@
                 <group>
                     <field name="order_id" invisible="1"/>
                     <field name="move_id" invisible="1"/>
-                    <field name="product_tmpl_id"/>
+                    <field name="selected_lot_id" invisible="1"/>
+                    <field name="can_add" invisible="1"/>
+                    <field name="product_tmpl_id" readonly="not can_add or selected_lot_id"/>
                 </group>
                 <field name="line_ids" nolabel="1">
                     <list create="0" delete="0" editable="bottom"
+                          decoration-success="is_selected"
                           decoration-danger="available_qty &lt;= 0"
                           decoration-muted="available_qty &lt;= 0">
+                        <field name="is_selected" column_invisible="1"/>
                         <field name="product_id" column_invisible="1" force_save="1"/>
                         <field name="variant_desc" readonly="1" force_save="1"/>
                         <field name="lot_id" readonly="1" force_save="1"/>
@@ -23,13 +27,16 @@
                         <field name="mrp" readonly="1" force_save="1"/>
                         <field name="discount" readonly="1"/>
                         <field name="net_price" readonly="1"/>
-                        <field name="qty_to_sell" readonly="available_qty &lt;= 0"/>
+                        <field name="qty_to_sell"
+                               readonly="available_qty &lt;= 0 or not parent.can_add"/>
                     </list>
                 </field>
                 <footer>
+                    <!-- Only for quotation. Hidden on a confirmed sales order. -->
                     <button string="Add to Order" name="action_add_to_order"
-                            type="object" class="btn-primary"/>
-                    <button string="Cancel" special="cancel"/>
+                            type="object" class="btn-primary"
+                            invisible="not can_add"/>
+                    <button string="Close" special="cancel"/>
                 </footer>
             </form>
         </field>
