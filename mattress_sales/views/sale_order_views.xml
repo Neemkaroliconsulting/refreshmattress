@@ -57,6 +57,16 @@
                 <field name="scheme_id" optional="show"/>
                 <field name="is_scheme_free" column_invisible="1"/>
             </xpath>
+
+            <!-- View button after the Amount column: shows the lot of the line -->
+            <xpath expr="//field[@name='order_line']/list" position="inside">
+                <button name="action_view_lot"
+                        type="object"
+                        string="View"
+                        icon="fa-eye"
+                        title="View selected lot"
+                        invisible="not lot_id"/>
+            </xpath>
         </field>
     </record>
 </odoo>
