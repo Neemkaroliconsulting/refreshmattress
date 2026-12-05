@@ -14,9 +14,18 @@ class SaleLotSelectWizard(models.TransientModel):
         required=True,
         domain=[('sale_ok', '=', True)],
     )
+    selected_lot_id = fields.Many2one('stock.lot', string='Selected Lot')
+    can_add = fields.Boolean(compute='_compute_can_add')
     line_ids = fields.One2many(
         'sale.lot.select.wizard.line', 'wizard_id', string='Variants / Lots'
     )
+
+    @api.depends('order_id.state')
+    def _compute_can_add(self):
+        # Sale order: only a quotation can get new lines.
+        # Confirmed (locked) order: popup is for viewing only.
+        for wiz in self:
+            wiz.can_add = not wiz.order_id or wiz.order_id.state in ('draft', 'sent')
 
     def _get_customer_type(self):
         """Customer type of the sale order or of the invoice."""
@@ -72,10 +81,11 @@ class SaleLotSelectWizard(models.TransientModel):
                 'available_qty': available,
                 'age_days': (today - start.date()).days if start else 0,
                 'mrp': quant.lot_id.mrp or quant.product_id.lst_price,
+                'is_selected': bool(self.selected_lot_id)
+                               and quant.lot_id == self.selected_lot_id,
             }))
 
         # variants without stock are also shown, so the alternatives are visible
-        # (they can be billed too, even if there is no stock)
         for variant in variants - covered_variants:
             commands.append((0, 0, {
                 'product_id': variant.id,
@@ -91,9 +101,22 @@ class SaleLotSelectWizard(models.TransientModel):
 
     def action_add_to_order(self):
         self.ensure_one()
+        if self.order_id and self.order_id.state not in ('draft', 'sent'):
+            raise UserError(_('Lines can not be added to a confirmed sales order.'))
         lines_to_add = self.line_ids.filtered(lambda l: l.qty_to_sell > 0)
         if not lines_to_add:
             raise UserError(_('Please enter Qty to Sell on at least one line.'))
+
+        # Qty of a lot can not be more than the qty available in that lot
+        for line in lines_to_add:
+            if line.qty_to_sell > line.available_qty + 0.0001:
+                raise UserError(_(
+                    'Lot %(lot)s has only %(avail)s qty available, '
+                    'but you entered %(qty)s.',
+                    lot=line.lot_id.display_name or line.variant_desc,
+                    avail=line.available_qty,
+                    qty=line.qty_to_sell,
+                ))
 
         if self.order_id:
             # One order is delivered from one warehouse: the order takes the
@@ -108,8 +131,6 @@ class SaleLotSelectWizard(models.TransientModel):
             if warehouses and warehouses != self.order_id.warehouse_id:
                 self.order_id.warehouse_id = warehouses
 
-        # No stock check here: billing is allowed even when the product
-        # is not in inventory (or the qty is more than the available stock).
         vals_list = []
         for line in lines_to_add:
             if self.move_id:
@@ -153,6 +174,7 @@ class SaleLotSelectWizardLine(models.TransientModel):
     available_qty = fields.Float(string='Available')
     age_days = fields.Integer(string='Age (Days)')
     mrp = fields.Float(string='MRP', digits='Product Price')
+    is_selected = fields.Boolean(string='Selected on Line')
     discount = fields.Float(string='Discount %', compute='_compute_net_price')
     net_price = fields.Float(
         string='Net Price', compute='_compute_net_price', digits='Product Price'
@@ -176,3 +198,20 @@ class SaleLotSelectWizardLine(models.TransientModel):
             discount = wizard._get_discount_percent() if wizard else 0.0
             line.discount = discount
             line.net_price = line.mrp * (1 - discount / 100.0)
+
+    @api.onchange('qty_to_sell')
+    def _onchange_qty_to_sell(self):
+        for line in self:
+            if line.qty_to_sell > line.available_qty + 0.0001:
+                qty = line.qty_to_sell
+                line.qty_to_sell = line.available_qty
+                return {'warning': {
+                    'title': _('Not enough qty in lot'),
+                    'message': _(
+                        'Lot %(lot)s has only %(avail)s qty available. '
+                        'You entered %(qty)s.',
+                        lot=line.lot_id.display_name or line.variant_desc,
+                        avail=line.available_qty,
+                        qty=qty,
+                    ),
+                }}
