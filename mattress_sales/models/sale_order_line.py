@@ -1,4 +1,5 @@
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
 
 
 class SaleOrderLine(models.Model):
@@ -49,3 +50,19 @@ class SaleOrderLine(models.Model):
             discount = partner._get_mattress_discount() if partner else None
             if discount is not None:
                 line.discount = discount
+
+    def action_view_lot(self):
+        """View button on the order line: shows the selected lot of the line."""
+        self.ensure_one()
+        if not self.lot_id:
+            raise UserError(_('No lot is selected on this line.'))
+        view = self.env.ref('mattress_sales.view_stock_lot_list_selected')
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Selected Lot'),
+            'res_model': 'stock.lot',
+            'view_mode': 'list',
+            'views': [(view.id, 'list')],
+            'domain': [('id', '=', self.lot_id.id)],
+            'target': 'new',
+        }
