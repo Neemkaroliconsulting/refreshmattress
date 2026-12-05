@@ -6,11 +6,13 @@
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside">
+                <!-- Hidden: the popup opens automatically when a product is added.
+                     Remove invisible="1" to show the button again. -->
                 <button name="action_open_lot_wizard"
                         string="Select Variant / Lot"
                         type="object"
                         class="btn-primary"
-                        invisible="state not in ('draft', 'sent')"/>
+                        invisible="1"/>
                 <!-- Schemes are applied automatically (Add to Order and Confirm),
                      so this button is only visible in developer mode -->
                 <button name="action_apply_schemes"
@@ -25,20 +27,20 @@
                         invisible="state not in ('draft', 'sent')"/>
             </xpath>
 
-            <!-- Hide the buttons that are not needed in the mattress flow -->
-            <xpath expr="//button[@id='quotation_send_primary']" position="attributes">
+            <!-- Standard Confirm buttons are hidden: the order is confirmed
+                 with Confirm &amp; Pay. Send, Download and Preview stay visible. -->
+            <xpath expr="//button[@id='action_confirm']" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
+            <xpath expr="//header/button[@name='action_confirm'][not(@id)]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+
+            <!-- Pro forma invoice is not used -->
             <xpath expr="//button[@id='send_proforma_primary']" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
             <xpath expr="//button[@id='send_proforma']" position="attributes">
-                <attribute name="invisible">1</attribute>
-            </xpath>
-            <xpath expr="//button[@name='sale.action_report_saleorder']" position="attributes">
-                <attribute name="invisible">1</attribute>
-            </xpath>
-            <xpath expr="//header/button[@name='action_preview_sale_order']" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
 
